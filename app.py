@@ -17,7 +17,6 @@ import json
 import os
 import re
 import requests
-import urllib.parse
 from functools import wraps
 
 app = Flask(__name__)
@@ -171,7 +170,7 @@ def session_required(f):
     return decorated
 
 # ============================================
-# LOGIN PAGE
+# LOGIN PAGE (NO REGISTER, NO FORGOT)
 # ============================================
 LOGIN_HTML = '''
 <!DOCTYPE html>
@@ -488,7 +487,7 @@ LOGIN_HTML = '''
 '''
 
 # ============================================
-# USER DASHBOARD (WITH LOCATION MAP)
+# USER DASHBOARD (WITH PRIYANGSU CREDIT)
 # ============================================
 USER_PANEL_HTML = '''
 <!DOCTYPE html>
@@ -820,70 +819,6 @@ USER_PANEL_HTML = '''
         .result-item .value.hl { color: #00ffff; font-weight: 500; }
         .result-item .value.gr { color: #00ff66; font-weight: 500; }
         .result-item .value.addr { font-size: 10px; color: #88ddff; line-height: 1.4; }
-
-        /* ============================================
-           LOCATION MAP STYLES
-           ============================================ */
-        .location-section {
-            margin-top: 14px;
-            border: 1px solid rgba(0,255,255,0.05);
-            border-radius: 12px;
-            overflow: hidden;
-            display: none;
-            background: rgba(0,0,0,0.1);
-        }
-        .location-section.show { display: block; animation: slideUp 0.4s ease; }
-        .location-section .map-container {
-            position: relative;
-            width: 100%;
-            padding-bottom: 56.25%;
-            background: #0a0a1a;
-            cursor: pointer;
-        }
-        .location-section .map-container iframe {
-            position: absolute;
-            top: 0; left: 0;
-            width: 100%; height: 100%;
-            border: none;
-            border-radius: 0;
-        }
-        .location-section .map-label {
-            padding: 6px 14px;
-            font-size: 7px;
-            font-family: 'Orbitron', monospace;
-            color: #88ddff;
-            letter-spacing: 2px;
-            text-align: center;
-            background: rgba(0,0,0,0.15);
-            border-top: 1px solid rgba(0,255,255,0.03);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 4px;
-        }
-        .location-section .map-label .hint {
-            color: #88ddff;
-        }
-        .location-section .map-label .hint i {
-            color: #00ffff;
-            margin-right: 4px;
-        }
-        .location-section .map-label .open-link {
-            font-size: 7px;
-            font-family: 'Orbitron', monospace;
-            color: #00ffff;
-            text-decoration: none;
-            padding: 2px 12px;
-            border: 1px solid rgba(0,255,255,0.1);
-            border-radius: 20px;
-            transition: all 0.3s ease;
-        }
-        .location-section .map-label .open-link:hover {
-            background: rgba(0,255,255,0.05);
-            border-color: rgba(0,255,255,0.3);
-        }
-
         .badge-row {
             display: flex; justify-content: center; gap: 16px;
             padding: 10px 14px; margin-top: 12px;
@@ -1081,27 +1016,6 @@ USER_PANEL_HTML = '''
                     </div>
                     <div id="resultContent"></div>
                 </div>
-
-                <!-- ============================================
-                📍 LOCATION MAP SECTION (NEW)
-                ============================================ -->
-                <div class="location-section" id="locationSection">
-                    <div class="map-container" id="mapContainer">
-                        <iframe id="mapIframe"
-                            src=""
-                            allowfullscreen=""
-                            loading="lazy"
-                            referrerpolicy="no-referrer-when-downgrade">
-                        </iframe>
-                    </div>
-                    <div class="map-label">
-                        <span class="hint"><i class="fas fa-map-pin"></i> <span id="locationLabel">Location</span></span>
-                        <a href="#" id="openMapsLink" class="open-link" target="_blank">
-                            <i class="fas fa-external-link-alt"></i> Google Maps
-                        </a>
-                    </div>
-                </div>
-
                 <div class="badge-row">
                     <span class="item"><i class="fas fa-lock"></i> ssl</span>
                     <span class="item"><i class="fas fa-shield-halved"></i> secure</span>
@@ -1148,7 +1062,6 @@ USER_PANEL_HTML = '''
             <div class="tricolor"><div class="saffron"></div><div class="white"></div><div class="green"></div></div>
         </div>
     </div>
-
     <script>
     // ===== SESSION TIMER =====
     let totalSeconds = {{ remaining_seconds }};
@@ -1197,40 +1110,6 @@ USER_PANEL_HTML = '''
         }
     }
 
-    // ============================================
-    // 📍 LOCATION FUNCTIONS
-    // ============================================
-
-    function updateLocationMap(address) {
-        const section = document.getElementById('locationSection');
-        const iframe = document.getElementById('mapIframe');
-        const label = document.getElementById('locationLabel');
-        const openLink = document.getElementById('openMapsLink');
-
-        if (!address || address === 'N/A' || address === 'Unknown') {
-            section.classList.remove('show');
-            return;
-        }
-
-        // Clean address for URL
-        const cleanAddress = encodeURIComponent(address);
-        const mapUrl = `https://www.google.com/maps/embed/v1/place?key=AIzaSyBFw0Qbyq9zTFTd-tUY6dZWTgaQzuU17R8&q=${cleanAddress}&zoom=15&maptype=roadmap`;
-
-        iframe.src = mapUrl;
-        label.textContent = address.substring(0, 60) + (address.length > 60 ? '...' : '');
-        openLink.href = `https://www.google.com/maps/search/?api=1&query=${cleanAddress}`;
-        section.classList.add('show');
-
-        // সেকশনে স্ক্রল করো
-        setTimeout(() => {
-            section.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }, 300);
-    }
-
-    // ============================================
-    // API CALL
-    // ============================================
-
     async function callAPI(number) {
         try {
             const response = await fetch('/api/lookup', {
@@ -1252,10 +1131,6 @@ USER_PANEL_HTML = '''
         const apiInfo = document.getElementById('apiInfo');
         const jsonBox = document.getElementById('jsonBox');
         const errorText = document.getElementById('errorText');
-        const locationSection = document.getElementById('locationSection');
-
-        // লোকেশন সেকশন হাইড করো
-        locationSection.classList.remove('show');
 
         jsonBox.textContent = JSON.stringify(data, null, 2);
 
@@ -1274,33 +1149,26 @@ USER_PANEL_HTML = '''
             let html = '';
             const info = results[0];
 
-            // ফোন
             html += `<div class="result-item">
                 <span class="label"><i class="fas fa-phone"></i> phone</span>
                 <span class="value hl">${info.num || '+91 ' + number}</span>
             </div>`;
-            // নাম
             html += `<div class="result-item">
                 <span class="label"><i class="fas fa-user"></i> name</span>
                 <span class="value hl">${info.name || 'N/A'}</span>
             </div>`;
-            // পিতার নাম
             html += `<div class="result-item">
                 <span class="label"><i class="fas fa-user-tie"></i> father</span>
                 <span class="value">${info.fname || 'N/A'}</span>
             </div>`;
-            // আধার
             html += `<div class="result-item">
                 <span class="label"><i class="fas fa-id-card"></i> aadhaar</span>
                 <span class="value gr">${info.aadhar || 'N/A'}</span>
             </div>`;
-            // ঠিকানা (লোকেশন)
-            const address = info.address || info.location || 'N/A';
             html += `<div class="result-item">
                 <span class="label"><i class="fas fa-map-pin"></i> address</span>
-                <span class="value addr" id="addressValue">${address}</span>
+                <span class="value addr">${info.address || 'N/A'}</span>
             </div>`;
-            // সার্কেল
             html += `<div class="result-item">
                 <span class="label"><i class="fas fa-signal"></i> circle</span>
                 <span class="value">${info.circle || 'N/A'}</span>
@@ -1321,11 +1189,6 @@ USER_PANEL_HTML = '''
             resultContent.innerHTML = html;
             resultBox.classList.add('show');
             errorText.classList.remove('show');
-
-            // 📍 লোকেশন ম্যাপ আপডেট করো
-            if (address && address !== 'N/A') {
-                updateLocationMap(address);
-            }
 
             let apiHtml = '';
             if (data.BUY_API) apiHtml += `<span><i class="fas fa-shopping-cart" style="color:#00ffff;"></i> buy: <strong style="color:#00ffff;">${data.BUY_API}</strong></span>`;
@@ -1363,7 +1226,6 @@ USER_PANEL_HTML = '''
 
         document.getElementById('resultBox').classList.remove('show');
         document.getElementById('apiInfo').style.display = 'none';
-        document.getElementById('locationSection').classList.remove('show');
 
         try {
             const data = await callAPI(number);
@@ -2159,9 +2021,9 @@ def lookup():
             return jsonify({"status": "error", "message": "Phone number required"})
 
         clean_number = re.sub(r'[\+\s\-]', '', number)
-        params = {'key': 'anish-exploits', 'type': 'number', 'num': clean_number}
+        params = {'key': 'demo', 'type': 'number', 'num': clean_number}
 
-        response = requests.get('https://exploitsindia.site/osint/api.php', params=params, timeout=30)
+        response = requests.get('http://markplace.site//api.php', params=params, timeout=30)
         response.raise_for_status()
         api_data = response.json()
 
